@@ -89,7 +89,16 @@ test_that("readGeoJSONForMASE requires sf package", {
     unlink(tmp)
 })
 
-test_that("readHDF5ForMASE requires DropletUtils for 10x format", {
+test_that("readHDF5ForMASE reads a 10x file with the names that it was written with", {
     skip_if_not_installed("DropletUtils")
-    skip("Requires real HDF5 test file")
+    m <- Matrix::sparseMatrix(i = c(1, 2), j = c(1, 2), x = c(3, 4), dims = c(2, 2),
+                              dimnames = list(c("geneA", "geneB"), c("cellA", "cellB")))
+    tmp <- tempfile(fileext = ".h5")
+    on.exit(unlink(tmp), add = TRUE)
+    DropletUtils::write10xCounts(tmp, m, type = "HDF5", barcodes = colnames(m),
+                                 gene.id = rownames(m), gene.symbol = rownames(m),
+                                 version = "3")
+    res <- readHDF5ForMASE(tmp, type = "10x")
+    expect_identical(rownames(res), c("geneA", "geneB"))
+    expect_identical(unname(res$Barcode), c("cellA", "cellB"))
 })

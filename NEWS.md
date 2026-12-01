@@ -1,3 +1,28 @@
+# MultiAssaySpatialExperiment 1.1.1
+
+Versions 1.0.0 and 1.1.0 changed only the version number, for the creation of the
+Bioconductor 3.24 release branch, and have the code of 0.99.17.
+
+## Changes
+
+- The tests of the readers of components cover what they were written to cover.
+  The test of `.read_coldata_parquet()` called it without its `technology`, which
+  it needs, and the call that failed was caught by a `tryCatch()` that turned any
+  error of the test into a skip, so the reader of a Parquet table of cells was not
+  tested, and the suite said that it was skipped and not that it was wrong. The
+  test calls it as the function is, with the technology, and is held to the same
+  names as the CSV reader. A writer of a test that fails is now a failure of the
+  test: the `tryCatch()` that skipped is removed from it and from four others of
+  the readers of Parquet, GeoJSON and GeoParquet files.
+- The tests that were only a `skip()` and a note of what to write are written.
+  `readHDF5ForMASE()` is tested on a 10x HDF5 file and a 10x MTX directory that
+  DropletUtils writes, `.read_images_metadata()` and `.read_visium_images()` on
+  small PNG files (the images and their sizes, the names of the images, a missing
+  file and a directory without images), and `.read_label_raster()` on a TIFF that
+  terra writes, with its values. The test of the reader of OME-TIFF files was
+  removed: a valid OME-TIFF cannot be made by the packages that the tests use, and
+  a test that only skipped covered nothing. The readers are as they were.
+
 # MultiAssaySpatialExperiment 0.99.17
 
 ## Changes
