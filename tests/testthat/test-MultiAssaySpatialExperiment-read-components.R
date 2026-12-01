@@ -159,38 +159,37 @@ test_that(".read_image_metadata handles missing files gracefully", {
 
 test_that(".read_coldata_parquet reads Parquet files", {
     skip_if_not_installed("arrow")
-    
-    ## Create a temporary Parquet file
+
+    ## The same table as the CSV test, so that the two readers are held to the
+    ## same names: a column of a technology is renamed, the rest is kept.
     tmp <- tempfile(fileext = ".parquet")
+    on.exit(unlink(tmp), add = TRUE)
     df <- data.frame(
-        cell_id = paste0("C", 1:5),
-        x_global = seq(10, 50, 10),
-        y_global = seq(20, 100, 20),
-        area = runif(5, 100, 200)
+        barcode = paste0("B", 1:5),
+        pxl_col_in_fullres = seq(10, 50, 10),
+        pxl_row_in_fullres = seq(20, 100, 20),
+        in_tissue = c(1, 1, 1, 0, 0)
     )
-    
-    ## Try to write Parquet; skip if it fails
-    tryCatch({
-        arrow::write_parquet(df, tmp)
-        
-        ## Test reading
-        result <- MultiAssaySpatialExperiment:::.read_coldata_parquet(tmp,
-            id_col = c("cell_id", "barcode"),
-            x_col = c("x_global", "x"),
-            y_col = c("y_global", "y")
-        )
-        
-        expect_s4_class(result, "DataFrame")
-        expect_equal(nrow(result), 5L)
-        expect_true("cell_id" %in% colnames(result))
-        expect_true("x_centroid" %in% colnames(result))
-        expect_true("y_centroid" %in% colnames(result))
-        expect_true("area" %in% colnames(result))  ## Other columns preserved
-        
-        unlink(tmp)
-    }, error = function(e) {
-        skip(paste("arrow::write_parquet failed:", e$message))
-    })
+    arrow::write_parquet(df, tmp)
+
+    result <- MultiAssaySpatialExperiment:::.read_coldata_parquet(tmp, technology = "Visium")
+
+    expect_s4_class(result, "DataFrame")
+    expect_equal(nrow(result), 5L)
+    expect_true("cell_id" %in% colnames(result))
+    expect_true("x_centroid" %in% colnames(result))
+    expect_true("y_centroid" %in% colnames(result))
+    expect_true("in_tissue" %in% colnames(result))
+    expect_identical(result$cell_id, df$barcode)
+    expect_equal(result$x_centroid, df$pxl_col_in_fullres)
+})
+
+test_that(".read_coldata_parquet needs the technology of the table", {
+    skip_if_not_installed("arrow")
+    tmp <- tempfile(fileext = ".parquet")
+    on.exit(unlink(tmp), add = TRUE)
+    arrow::write_parquet(data.frame(barcode = "B1"), tmp)
+    expect_error(MultiAssaySpatialExperiment:::.read_coldata_parquet(tmp), "technology")
 })
 
 test_that(".read_transcripts_parquet reads large transcript files", {
@@ -206,30 +205,26 @@ test_that(".read_transcripts_parquet reads large transcript files", {
         cell_id = sample(paste0("C", 1:20), 100, replace = TRUE)
     )
     
-    tryCatch({
-        arrow::write_parquet(df, tmp)
-        
-        ## Test reading
-        result <- MultiAssaySpatialExperiment:::.read_transcripts_parquet(tmp,
-            x_col = c("global_x", "x"),
-            y_col = c("global_y", "y"),
-            feature_col = c("gene", "feature_name"),
-            qc_col = c("qv", "quality"),
-            cell_col = c("cell_id", "Cell")
-        )
-        
-        expect_s4_class(result, "DataFrame")
-        expect_equal(nrow(result), 100L)
-        expect_true("x" %in% colnames(result))
-        expect_true("y" %in% colnames(result))
-        expect_true("feature" %in% colnames(result))
-        expect_true("qc_score" %in% colnames(result))
-        expect_true("cell_id" %in% colnames(result))
-        
-        unlink(tmp)
-    }, error = function(e) {
-        skip(paste("arrow::write_parquet failed:", e$message))
-    })
+    arrow::write_parquet(df, tmp)
+    
+    ## Test reading
+    result <- MultiAssaySpatialExperiment:::.read_transcripts_parquet(tmp,
+        x_col = c("global_x", "x"),
+        y_col = c("global_y", "y"),
+        feature_col = c("gene", "feature_name"),
+        qc_col = c("qv", "quality"),
+        cell_col = c("cell_id", "Cell")
+    )
+    
+    expect_s4_class(result, "DataFrame")
+    expect_equal(nrow(result), 100L)
+    expect_true("x" %in% colnames(result))
+    expect_true("y" %in% colnames(result))
+    expect_true("feature" %in% colnames(result))
+    expect_true("qc_score" %in% colnames(result))
+    expect_true("cell_id" %in% colnames(result))
+    
+    unlink(tmp)
 })
 
 test_that(".read_geometries_geojson reads GeoJSON files", {
@@ -245,21 +240,17 @@ test_that(".read_geometries_geojson reads GeoJSON files", {
     geoms <- sf::st_sfc(p1, p2)
     sf_obj <- sf::st_sf(instance_id = c("P1", "P2"), geometry = geoms)
     
-    tryCatch({
-        sf::st_write(sf_obj, tmp, driver = "GeoJSON", quiet = TRUE)
-        
-        ## Test reading
-        result <- MultiAssaySpatialExperiment:::.read_geometries_geojson(tmp)
-        
-        expect_s3_class(result, "sf")
-        expect_equal(nrow(result), 2L)
-        expect_true("instance_id" %in% names(result))
-        expect_true("geometry" %in% names(result))
-        
-        unlink(tmp)
-    }, error = function(e) {
-        skip(paste("sf::st_write failed:", e$message))
-    })
+    sf::st_write(sf_obj, tmp, driver = "GeoJSON", quiet = TRUE)
+    
+    ## Test reading
+    result <- MultiAssaySpatialExperiment:::.read_geometries_geojson(tmp)
+    
+    expect_s3_class(result, "sf")
+    expect_equal(nrow(result), 2L)
+    expect_true("instance_id" %in% names(result))
+    expect_true("geometry" %in% names(result))
+    
+    unlink(tmp)
 })
 
 test_that(".read_geometries_vertex_parquet reads vertex tables", {
@@ -274,20 +265,16 @@ test_that(".read_geometries_vertex_parquet reads vertex tables", {
         vertex_y = c(0, 0, 1, 1, 10, 10, 11, 11)
     )
     
-    tryCatch({
-        arrow::write_parquet(df, tmp)
-        
-        ## Test reading
-        result <- MultiAssaySpatialExperiment:::.read_geometries_vertex_parquet(tmp)
-        
-        expect_s3_class(result, "sf")
-        expect_equal(nrow(result), 2L)  ## 2 cells
-        expect_true("instance_id" %in% names(result))
-        
-        unlink(tmp)
-    }, error = function(e) {
-        skip(paste("Failed to create or read vertex Parquet:", e$message))
-    })
+    arrow::write_parquet(df, tmp)
+    
+    ## Test reading
+    result <- MultiAssaySpatialExperiment:::.read_geometries_vertex_parquet(tmp)
+    
+    expect_s3_class(result, "sf")
+    expect_equal(nrow(result), 2L)  ## 2 cells
+    expect_true("instance_id" %in% names(result))
+    
+    unlink(tmp)
 })
 
 test_that(".read_geometries_geoparquet reads GeoParquet files", {
@@ -304,21 +291,17 @@ test_that(".read_geometries_geoparquet reads GeoParquet files", {
     geoms <- sf::st_sfc(p1, p2)
     sf_obj <- sf::st_sf(instance_id = c("GP1", "GP2"), geometry = geoms)
     
-    tryCatch({
-        sfarrow::st_write_parquet(sf_obj, tmp)
-        
-        ## Test reading
-        result <- MultiAssaySpatialExperiment:::.read_geometries_geoparquet(tmp)
-        
-        expect_s3_class(result, "sf")
-        expect_equal(nrow(result), 2L)
-        expect_true("instance_id" %in% names(result))
-        expect_true("geometry" %in% names(result))
-        
-        unlink(tmp)
-    }, error = function(e) {
-        skip(paste("sfarrow::st_write_parquet failed:", e$message))
-    })
+    sfarrow::st_write_parquet(sf_obj, tmp)
+    
+    ## Test reading
+    result <- MultiAssaySpatialExperiment:::.read_geometries_geoparquet(tmp)
+    
+    expect_s3_class(result, "sf")
+    expect_equal(nrow(result), 2L)
+    expect_true("instance_id" %in% names(result))
+    expect_true("geometry" %in% names(result))
+    
+    unlink(tmp)
 })
 
 test_that(".dispatch_shapes_reader selects correct reader", {
@@ -339,42 +322,136 @@ test_that(".dispatch_shapes_reader selects correct reader", {
     expect_equal(reader_name, ".read_geometries_vertex_csv")
 })
 
+## A small count matrix of a few genes and cells, written the way 10x writes it
+.mock_counts <- function() {
+    Matrix::sparseMatrix(i = c(1, 3, 2), j = c(1, 2, 3), x = c(5, 6, 7), dims = c(3, 3),
+                         dimnames = list(paste0("g", 1:3), paste0("c", 1:3)))
+}
+
+.write_10x <- function(path, type) {
+    m <- .mock_counts()
+    DropletUtils::write10xCounts(path, m, type = type, barcodes = colnames(m),
+                                 gene.id = rownames(m), gene.symbol = rownames(m),
+                                 version = "3")
+    m
+}
+
 test_that("readHDF5ForMASE handles HDF5 matrices", {
-    skip("Requires DropletUtils and a mock HDF5 file")
-    
-    ## TODO: Create a minimal HDF5 matrix using DropletUtils or rhdf5
-    ## This is complex and requires careful setup of HDF5 structure
+    skip_if_not_installed("DropletUtils")
+    tmp <- tempfile(fileext = ".h5")
+    on.exit(unlink(tmp), add = TRUE)
+    m <- .write_10x(tmp, "HDF5")
+
+    res <- readHDF5ForMASE(tmp, type = "10x")
+
+    expect_s4_class(res, "SummarizedExperiment")
+    expect_identical(dim(res), c(3L, 3L))
+    expect_identical(rownames(res), rownames(m))
+    expect_equal(unname(as.matrix(SummarizedExperiment::assay(res))), unname(as.matrix(m)))
 })
 
 test_that("readHDF5ForMASE handles MTX matrices", {
-    skip("Requires DropletUtils and mock MTX files")
-    
-    ## TODO: Create matrix.mtx, features.tsv, barcodes.tsv
+    skip_if_not_installed("DropletUtils")
+    tmp <- tempfile("mtx")
+    on.exit(unlink(tmp, recursive = TRUE), add = TRUE)
+    m <- .write_10x(tmp, "sparse")
+    expect_true(all(c("matrix.mtx.gz", "features.tsv.gz", "barcodes.tsv.gz") %in% list.files(tmp)))
+
+    res <- readHDF5ForMASE(tmp, type = "10x")
+
+    expect_s4_class(res, "SummarizedExperiment")
+    expect_identical(dim(res), c(3L, 3L))
+    expect_equal(unname(as.matrix(SummarizedExperiment::assay(res))), unname(as.matrix(m)))
+})
+
+.mock_png <- function(path, width = 12L, height = 9L) {
+    png::writePNG(array(0.5, c(height, width, 3L)), path)
+    path
+}
+
+test_that(".read_images_metadata handles multiple images", {
+    skip_if_not_installed("png")
+    skip_if_not_installed("terra")
+    dir <- tempfile("img")
+    dir.create(dir)
+    on.exit(unlink(dir, recursive = TRUE), add = TRUE)
+    p1 <- .mock_png(file.path(dir, "a.png"), 12L, 9L)
+    p2 <- .mock_png(file.path(dir, "b.png"), 20L, 10L)
+
+    res <- suppressWarnings(MultiAssaySpatialExperiment:::.read_images_metadata(
+        c(p1, p2), sample_id = "s1", scale_factors = 0.5))
+
+    expect_s4_class(res, "DataFrame")
+    expect_identical(nrow(res), 2L)
+    expect_identical(res$image_id, c("a", "b"))
+    expect_identical(res$sample_id, c("s1", "s1"))
+    expect_equal(res$scaleFactor, c(0.5, 0.5))
+    expect_equal(res$width, c(12, 20))
+    expect_equal(res$height, c(9, 10))
+    expect_identical(res$path, c(p1, p2))
+
+    ## the names of the images are given
+    named <- suppressWarnings(MultiAssaySpatialExperiment:::.read_images_metadata(
+        c(p1, p2), sample_id = "s1", image_ids = c("x", "y")))
+    expect_identical(named$image_id, c("x", "y"))
+    expect_error(MultiAssaySpatialExperiment:::.read_images_metadata(
+        c(p1, p2), sample_id = "s1", image_ids = "x"), "must match")
+
+    ## nothing to read is nothing
+    expect_null(MultiAssaySpatialExperiment:::.read_images_metadata(NULL, sample_id = "s1"))
+    expect_warning(
+        none <- MultiAssaySpatialExperiment:::.read_images_metadata(
+            file.path(dir, "gone.png"), sample_id = "s1"),
+        "Image file not found")
+    expect_null(none)
 })
 
 test_that(".read_visium_images handles Visium image directory", {
-    skip("Requires mock Visium spatial directory with images")
-    
-    ## TODO: Create mock spatial directory with tissue_hires_image.png, etc.
-})
+    skip_if_not_installed("png")
+    skip_if_not_installed("terra")
+    dir <- tempfile("spatial")
+    dir.create(dir)
+    on.exit(unlink(dir, recursive = TRUE), add = TRUE)
+    .mock_png(file.path(dir, "tissue_hires_image.png"), 30L, 20L)
+    .mock_png(file.path(dir, "tissue_lowres_image.png"), 6L, 4L)
+    writeLines("not an image", file.path(dir, "scalefactors_json.json"))
 
-test_that(".read_images_metadata handles multiple images", {
-    skip("Requires mock image files")
-    
-    ## TODO: Create mock image files and test metadata extraction
+    res <- suppressWarnings(MultiAssaySpatialExperiment:::.read_visium_images(dir, sample_id = "s1"))
+
+    expect_s4_class(res, "DataFrame")
+    ## the images of a Visium directory are the ones that it names, in its order
+    expect_identical(res$image_id, c("tissue_lowres_image", "tissue_hires_image"))
+    expect_equal(res$width, c(6, 30))
+    expect_equal(res$height, c(4, 20))
+
+    empty <- tempfile("empty")
+    dir.create(empty)
+    on.exit(unlink(empty, recursive = TRUE), add = TRUE)
+    expect_warning(none <- MultiAssaySpatialExperiment:::.read_visium_images(empty, sample_id = "s1"),
+                   "No image files found")
+    expect_null(none)
 })
 
 test_that(".read_label_raster reads TIFF label images", {
-    skip("Requires terra and mock TIFF files")
-    
-    ## TODO: Create mock label TIFF and test reading
+    skip_if_not_installed("terra")
+    tmp <- tempfile(fileext = ".tif")
+    on.exit(unlink(tmp), add = TRUE)
+    labels <- c(0, 1, 1, 2, 0, 3, 3, 2, 1, 0, 0, 2, 3, 1, 2, 0, 1, 1, 0, 3)
+    r <- terra::rast(nrows = 4, ncols = 5, vals = labels)
+    suppressWarnings(terra::writeRaster(r, tmp, overwrite = TRUE))
+
+    res <- MultiAssaySpatialExperiment:::.read_label_raster(tmp, layer_name = "cells")
+
+    expect_s4_class(res, "SpatRaster")
+    expect_identical(names(res), "cells")
+    expect_equal(dim(res), c(4, 5, 1))
+    expect_equal(terra::values(res)[, 1L], labels)
+
+    expect_warning(none <- MultiAssaySpatialExperiment:::.read_label_raster(tempfile(fileext = ".tif")),
+                   "Label file not found")
+    expect_null(none)
 })
 
-test_that(".read_label_ometiff reads OME-TIFF label images", {
-    skip("Requires RBioFormats and mock OME-TIFF files")
-    
-    ## TODO: Create mock OME-TIFF and test reading
-})
 
 ## ============================================================================
 ## Integration tests for component reader combinations

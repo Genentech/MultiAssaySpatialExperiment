@@ -1,6 +1,6 @@
 Package: MultiAssaySpatialExperiment
-Version: 1.0.0
-Date: 2026-11-23
+Version: 1.0.1
+Date: 2026-11-30
 Title: Multi-Assay Experiment with Spatial Context
 Description: Extends MultiAssayExperiment with spatial context elements
     (images, labels, points, shapes) for integrative analysis of spatially
