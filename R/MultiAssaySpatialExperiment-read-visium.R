@@ -21,7 +21,6 @@
 #' @param load_images Logical. Whether to load image data (default: FALSE).
 #' @param unit Character. Coordinate units: "pixel" or "micron" (default: "pixel").
 #' @param min_area Numeric. Minimum polygon area for filtering (default: NULL).
-#' @param block_size Numeric. Block size for chunked reading (default: 100MB).
 #'
 #' @return A \linkS4class{MultiAssaySpatialExperiment} object.
 #'
@@ -38,7 +37,7 @@
 readVisiumMASE <-
 function(data_dir, sample_id = NULL, type = c("HDF5", "sparse"),
          data = c("filtered", "raw"), images = TRUE, load_images = FALSE,
-         unit = c("pixel", "micron"), min_area = NULL, block_size = NULL)
+         unit = c("pixel", "micron"), min_area = NULL)
 {
     ## Argument validation
     data_dir <- normarg_data_dir(data_dir)
@@ -48,7 +47,6 @@ function(data_dir, sample_id = NULL, type = c("HDF5", "sparse"),
     unit <- normarg_unit(unit)
     img_args <- normarg_images(images, load_images)
     min_area <- normarg_min_area(min_area)
-    block_size <- normarg_block_size(block_size)
 
     config <- get_technology_config("Visium")
 

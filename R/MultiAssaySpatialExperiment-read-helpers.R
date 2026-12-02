@@ -10,16 +10,6 @@ VALID_MATRIX_FORMATS <- c("HDF5", "sparse")
 
 VALID_COORD_UNITS <- c("pixel", "micron")
 
-DEFAULT_BLOCK_SIZE <- 100 * 1024 * 1024  # 100 MB (following DelayedArray)
-
-### - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-### Basic utilities
-###
-
-get_block_size <- function() {
-    getOption("MASE.block.size", DEFAULT_BLOCK_SIZE)
-}
-
 ### - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 ### MASE-specific normalization functions
 ###
@@ -114,17 +104,6 @@ normarg_min_phred <- function(min_phred) {
         stop(wmsg("'min_phred' must be NULL or a non-negative number"))
 
     as.integer(min_phred)
-}
-
-#' @importFrom S4Vectors isSingleNumber wmsg
-normarg_block_size <- function(block_size) {
-    if (is.null(block_size))
-        return(get_block_size())
-
-    if (!isSingleNumber(block_size) || block_size <= 0L)
-        stop(wmsg("'block_size' must be NULL or a positive number (bytes)"))
-
-    as.numeric(block_size)
 }
 
 #' @importFrom S4Vectors isTRUEorFALSE wmsg

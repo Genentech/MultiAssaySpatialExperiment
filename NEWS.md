@@ -1,3 +1,21 @@
+# MultiAssaySpatialExperiment 1.0.2
+
+## Breaking changes
+
+- `readVisiumMASE()` and `readXeniumMASE()` no longer have the argument
+  `block_size`, and `options(MASE.block.size)` is no longer read. Both were
+  accepted, checked and then never used, so they changed nothing: the help said
+  that they set the block size of a chunked read, and no read was chunked by
+  them. A call that passes `block_size` is now an error of an unused argument.
+  The block size of the arrays that are read is set by DelayedArray
+  (`DelayedArray::getAutoBlockSize()`), as for any DelayedArray.
+
+## Other changes
+
+- The help of the two readers, the description of the package (`man` page
+  regenerated) and the table of arguments in the use-cases vignette no longer
+  list `block_size`.
+
 # MultiAssaySpatialExperiment 1.0.1
 
 Version 1.0.0 changed only the version number, for the creation of the

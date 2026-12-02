@@ -12,8 +12,7 @@ readVisiumMASE(
   images = TRUE,
   load_images = FALSE,
   unit = c("pixel", "micron"),
-  min_area = NULL,
-  block_size = NULL
+  min_area = NULL
 )
 }
 \arguments{
@@ -32,8 +31,6 @@ readVisiumMASE(
 \item{unit}{Character. Coordinate units: "pixel" or "micron" (default: "pixel").}
 
 \item{min_area}{Numeric. Minimum polygon area for filtering (default: NULL).}
-
-\item{block_size}{Numeric. Block size for chunked reading (default: 100MB).}
 }
 \value{
 A \linkS4class{MultiAssaySpatialExperiment} object.
