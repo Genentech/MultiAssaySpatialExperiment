@@ -12,8 +12,7 @@ readXeniumMASE(
   load_images = FALSE,
   add_transcripts = FALSE,
   min_area = NULL,
-  min_phred = 20,
-  block_size = NULL
+  min_phred = 20
 )
 }
 \arguments{
@@ -32,8 +31,6 @@ readXeniumMASE(
 \item{min_area}{Numeric. Minimum polygon area for filtering (default: NULL).}
 
 \item{min_phred}{Integer. Minimum phred score for transcripts (default: 20).}
-
-\item{block_size}{Numeric. Block size for chunked reading (default: 100MB).}
 }
 \value{
 A \linkS4class{MultiAssaySpatialExperiment} object with expression,

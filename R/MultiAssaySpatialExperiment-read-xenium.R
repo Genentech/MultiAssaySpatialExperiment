@@ -22,7 +22,6 @@
 #' @param add_transcripts Logical. Whether to include transcript data (default: FALSE).
 #' @param min_area Numeric. Minimum polygon area for filtering (default: NULL).
 #' @param min_phred Integer. Minimum phred score for transcripts (default: 20).
-#' @param block_size Numeric. Block size for chunked reading (default: 100MB).
 #'
 #' @return A \linkS4class{MultiAssaySpatialExperiment} object with expression,
 #'   coordinates, optional shapes, and \code{spatialMap} linkage.
@@ -45,7 +44,7 @@ readXeniumMASE <-
 function(data_dir, sample_id = NULL,
          segmentations = c("cell", "nucleus", "both"), images = TRUE,
          load_images = FALSE, add_transcripts = FALSE, min_area = NULL,
-         min_phred = 20, block_size = NULL)
+         min_phred = 20)
 {
     ## Argument validation
     data_dir <- normarg_data_dir(data_dir)
@@ -54,7 +53,6 @@ function(data_dir, sample_id = NULL,
     img_args <- normarg_images(images, load_images)
     min_area <- normarg_min_area(min_area)
     min_phred <- normarg_min_phred(min_phred)
-    block_size <- normarg_block_size(block_size)
 
     if (!isTRUEorFALSE(add_transcripts))
         stop(wmsg("'add_transcripts' must be TRUE or FALSE"))

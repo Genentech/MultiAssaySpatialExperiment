@@ -5,7 +5,7 @@
 \alias{MultiAssaySpatialExperiment-package}
 \title{MultiAssaySpatialExperiment: Multi-Assay Experiment with Spatial Context}
 \description{
-Extends MultiAssayExperiment with spatial context elements (images, labels, points, shapes) for integrative analysis of spatially resolved multi-omics data. Supports coercion to and from SpatialExperiment, SpatialFeatureExperiment and spatialdataR's SpatialData.
+Extends MultiAssayExperiment with spatial context elements (images, labels, points, shapes) for integrative analysis of spatially resolved multi-omics data. A spatial map links the columns of each assay to the instances of the spatial elements. Supports coercion to and from SpatialExperiment, SpatialFeatureExperiment and spatialdataR's SpatialData, and provides readers for Visium, Visium HD, Xenium, CosMx and MERSCOPE data.
 }
 \seealso{
 Useful links:

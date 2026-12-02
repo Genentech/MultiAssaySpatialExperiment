@@ -156,7 +156,6 @@ to which specimen along with its scale factor.
 | `load_images` | `FALSE` | Load image raster data |
 | `unit` | `"pixel"` | Coordinate units: `"pixel"` or `"micron"` |
 | `min_area` | `NULL` | Minimum polygon area for filtering |
-| `block_size` | 100 MB | Block size for chunked reading |
 
 ### Visium HD support
 

@@ -102,3 +102,10 @@ test_that("readHDF5ForMASE reads a 10x file with the names that it was written w
     expect_identical(rownames(res), c("geneA", "geneB"))
     expect_identical(unname(res$Barcode), c("cellA", "cellB"))
 })
+
+test_that("the readers have no block_size argument, which nothing used", {
+    expect_false("block_size" %in% names(formals(readVisiumMASE)))
+    expect_false("block_size" %in% names(formals(readXeniumMASE)))
+    expect_error(readVisiumMASE(tempdir(), block_size = 1e6), "unused argument")
+    expect_error(readXeniumMASE(tempdir(), block_size = 1e6), "unused argument")
+})
